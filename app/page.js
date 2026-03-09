@@ -71,7 +71,7 @@ function SpreadGauge({ spread, pct, history }) {
         价差 / Spread
       </div>
       <div style={{ fontSize: 11, color: "var(--text-dim)", fontFamily: "var(--mono)", marginBottom: 16 }}>
-        Hyperliquid Mark − Oracle (CME Ref)
+        Hyperliquid Mark − CME WTI (Yahoo Finance)
       </div>
       <div style={{ fontSize: 52, fontWeight: 800, color: c, fontFamily: "var(--mono)", letterSpacing: -2, textShadow: `0 0 40px ${hex}44`, lineHeight: 1, marginBottom: 8 }}>
         {fmtSpread(spread)}
@@ -143,7 +143,7 @@ function HistoryTable({ rows }) {
         <table style={{ width: "100%", borderCollapse: "collapse" }}>
           <thead>
             <tr style={{ borderBottom: "1px solid var(--card-border)" }}>
-              {["时间", "HL Mark", "Oracle(CME)", "Spread", "%"].map((h) => (
+              {["时间", "HL Mark", "CME(Yahoo)", "Spread", "%"].map((h) => (
                 <th key={h} style={{ padding: "10px 14px", fontSize: 11, color: "var(--text-dim)", fontFamily: "var(--mono)", textAlign: "right", fontWeight: 500 }}>{h}</th>
               ))}
             </tr>
@@ -200,17 +200,20 @@ export default function Home() {
       setConnected(true);
       setErr(null);
 
+      const hlMark = d.hl.markPx;
+      const cmeLast = d.cme.last;
+
       setPrevMark(markPx);
       setPrevOracle(oraclePx);
-      setMarkPx(d.markPx);
-      setOraclePx(d.oraclePx);
-      setMeta(d);
+      setMarkPx(hlMark);
+      setOraclePx(cmeLast);
+      setMeta(d.hl);
 
-      const spread = d.markPx - d.oraclePx;
-      const pct = d.oraclePx ? ((d.markPx - d.oraclePx) / d.oraclePx) * 100 : 0;
+      const spread = d.spread;
+      const pct = d.spreadPct;
 
-      setHlSpark((p) => [...p.slice(-(MAX_POINTS - 1)), d.markPx]);
-      setCmeSpark((p) => [...p.slice(-(MAX_POINTS - 1)), d.oraclePx]);
+      setHlSpark((p) => [...p.slice(-(MAX_POINTS - 1)), hlMark]);
+      setCmeSpark((p) => [...p.slice(-(MAX_POINTS - 1)), cmeLast]);
       setSpreadSpark((p) => [...p.slice(-(MAX_POINTS - 1)), spread]);
 
       const now = new Date();
@@ -218,8 +221,8 @@ export default function Home() {
       setRows((p) => [
         {
           time: now.toLocaleTimeString("zh-CN", { hour12: false }),
-          hl: d.markPx,
-          cme: d.oraclePx,
+          hl: hlMark,
+          cme: cmeLast,
           spread,
           pct,
         },
@@ -284,7 +287,7 @@ export default function Home() {
             )}
           </div>
           <div style={{ fontSize: 11, color: "var(--text-dim)", fontFamily: "var(--mono)", marginTop: 3 }}>
-            Hyperliquid xyz:CL (Mark) vs CME WTI (Oracle) — 每 {REFRESH_MS / 1000}s 刷新
+            Hyperliquid xyz:CL (Mark) vs CME WTI (Yahoo Finance) — 每 {REFRESH_MS / 1000}s 刷新
           </div>
         </div>
         <div style={{ display: "flex", alignItems: "center", gap: 14 }}>
@@ -314,7 +317,7 @@ export default function Home() {
       {/* ── Price Cards ── */}
       <div style={{ display: "flex", gap: 14, marginTop: 14, flexWrap: "wrap" }}>
         <PriceCard label="Hyperliquid" sub="xyz:CL Mark Price" price={markPx} prev={prevMark} color="#6c5ce7" spark={hlSpark} />
-        <PriceCard label="CME WTI" sub="Oracle Price (CL)" price={oraclePx} prev={prevOracle} color="#ffc400" spark={cmeSpark} />
+        <PriceCard label="CME WTI" sub="Yahoo Finance CL=F" price={oraclePx} prev={prevOracle} color="#ffc400" spark={cmeSpark} />
       </div>
 
       {/* ── Market Meta ── */}
@@ -371,11 +374,11 @@ export default function Home() {
 
       {/* ── Footer ── */}
       <div style={{ marginTop: 24, textAlign: "center", fontSize: 10, color: "var(--text-dim)", fontFamily: "var(--mono)", lineHeight: 1.8 }}>
-        数据来源: Hyperliquid API (metaAndAssetCtxs, dex=xyz)
+        数据来源: Hyperliquid API · CME WTI via Yahoo Finance (CL=F)
         <br />
-        Mark Price = HL链上交易价 · Oracle Price = CME WTI 参考价（由验证节点上报）
+        Mark Price = HL链上交易价 · CME Price = Yahoo Finance 实时报价
         <br />
-        CME 休市期间 Oracle 可能不更新，此时价差可能显著扩大
+        CME 休市期间价格可能不更新，此时价差可能显著扩大
       </div>
     </div>
   );
